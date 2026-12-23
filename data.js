@@ -2,7 +2,7 @@
 window.CC = {
   updated: '2026-12-20',
   /* Google Apps Script web-app URL (see backend/SETUP.md). */
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbzRV3y2g0HRareqFfoPS4pOi_HC-UuKHKk9RWz74PvWKlecN-tUe6cXhYjX8hXqpEq-2g/exec',
   company: {
     name: 'YeniLand',
     tag: 'YeniLand · Yeni Group × Nexa Construction · резиденция у моря в Эсентепе, Северный Кипр',
