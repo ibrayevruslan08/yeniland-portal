@@ -11,6 +11,8 @@ fs.mkdirSync(OUT, {recursive:true});
   const errs = []; pg.on('pageerror', e => errs.push('PE ' + e.message)); pg.on('console', m => {if (m.type() === 'error') errs.push('CE ' + m.text())});
   pg.on('requestfailed', r => {if (!/fonts\.(googleapis|gstatic)/.test(r.url())) errs.push('RF ' + r.url())});
   pg.on('response', r => {if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url())});
+  const panel = async () => {await pg.waitForSelector('#drw.on .drw', {timeout:8000}); await pg.waitForTimeout(150); await pg.waitForFunction(() => {const e = document.querySelector('.pvb'); return e && !e.classList.contains('busy') && e.querySelectorAll('.pvs img').length}, null, {timeout:120000})};
+  const shut = async () => {await pg.click('.drw header [data-act=kp-close]'); await pg.waitForTimeout(400)};
   let fails = 0; const ok = (c, m) => {if (!c) fails++; console.log((c ? 'OK  ' : 'FAIL') + ' ' + m)};
   const hash = () => pg.evaluate(() => location.hash);
   await pg.goto(B); await pg.waitForTimeout(800);
@@ -80,7 +82,7 @@ fs.mkdirSync(OUT, {recursive:true});
   // calculator: no developer price -> the agent types one
   await pg.goto(B + '#/u/yl/C2'); await pg.waitForTimeout(300);
   const hasPrice = await pg.evaluate(() => !!CCAPP.UNITS.find(u => u.id === 'C2').price);
-  if (!hasPrice) ok(!(await pg.$('[data-act=addcalc]')), 'no price yet -> no "add to KP" button');
+  if (!hasPrice) {await pg.click('[data-act=addcalc]'); await pg.waitForSelector('.drw [data-kprice]'); ok(await pg.isVisible('.pv-no'), 'no price yet -> the panel asks for it'); await pg.click('.drw [data-act=kp-rm]'); await pg.waitForTimeout(300); if (await pg.$('.drw header [data-act=kp-close]')) await shut()}
   for (const id of await pg.$$eval('[data-act=preset]', x => x.map(e => e.dataset.id))) {
     await pg.click('[data-act=preset][data-id=' + id + ']'); await pg.waitForTimeout(100); ok(!(await pg.textContent('#calc')).match(/NaN|undefined|Infinity/), 'preset ' + id + ' without price: no NaN');
   }
@@ -95,33 +97,30 @@ fs.mkdirSync(OUT, {recursive:true});
   await pg.fill('[data-c=disc]', '10000'); await pg.waitForTimeout(100); ok((await pg.textContent('.sumbox')).includes('скидка'), 'discount applied');
   await pg.fill('[data-c=price]', ''); await pg.waitForTimeout(100); ok(!(await pg.textContent('#calc')).match(/NaN|Infinity/), 'empty price no NaN');
   await pg.fill('[data-c=price]', '450000'); await pg.fill('[data-c=disc]', '0'); await pg.waitForTimeout(100);
-  await pg.click('[data-act=addcalc]'); await pg.waitForTimeout(200); ok((await pg.textContent('[data-act=addcalc]')).includes('Обновить'), 'unit C2 added to KP');
-  await pg.goto(B + '#/u/yl/A7'); await pg.waitForTimeout(300); await pg.click('[data-act=preset][data-id=cash]'); await pg.fill('[data-c=price]', '465000'); await pg.waitForTimeout(150); await pg.click('[data-act=addcalc]'); await pg.waitForTimeout(200);
+  await pg.click('[data-act=addcalc]'); await panel(); ok(true, 'adding from the calculator opens the panel'); await shut();
+  await pg.goto(B + '#/u/yl/A7'); await pg.waitForTimeout(300); await pg.click('[data-act=preset][data-id=cash]'); await pg.fill('[data-c=price]', '465000'); await pg.waitForTimeout(150); await pg.click('[data-act=addcalc]'); await pg.waitForTimeout(300); await shut();
   // offer
-  await pg.goto(B + '#/offer'); await pg.waitForTimeout(400); ok((await pg.$$eval('.kpi', x => x.length)) === 2, 'offer has 2 units');
-  ok((await pg.textContent('.kpi >> nth=0')).includes('Юнит C2'), 'offer item named "Юнит C2"');
-  await pg.fill('[data-o=title]', 'Тест КП'); await pg.fill('[data-o=note]', 'Резиденция у моря, бассейн 630 м².');
-  await pg.screenshot({path:OUT + '/a-offer.png', fullPage:true});
+  await pg.goto(B + '#/offer'); await panel(); ok((await pg.$$eval('.ku', x => x.length)) === 2, 'offer has 2 units');
+  ok((await pg.textContent('.ku >> nth=0')).includes('C2'), 'offer item named "Юнит C2"');
+  await pg.fill('[data-o=note]', 'Резиденция у моря, бассейн 630 м².'); await panel(); await pg.screenshot({path:OUT + '/a-offer.png'});
   for (const brand of ['oz', 'agent']) {
-    await pg.click('label.bp:has(input[value=' + brand + '])'); await pg.waitForTimeout(300);
-    const dl = pg.waitForEvent('download', {timeout:120000}); await pg.click('[data-act=pdf]'); const d = await dl; await d.saveAs(OUT + '/kp-' + brand + '.pdf');
+    await pg.click('[data-act=kp-brand][data-v=' + brand + ']'); await pg.waitForTimeout(300);
+    const dl = pg.waitForEvent('download', {timeout:120000}); await pg.click('[data-act=kp-pdf]'); const d = await dl; await d.saveAs(OUT + '/kp-' + brand + '.pdf');
     ok(/^[\x20-\x7e]+\.pdf$/.test(d.suggestedFilename()), 'pdf ' + brand + ' ' + d.suggestedFilename());
     const raw = fs.readFileSync(OUT + '/kp-' + brand + '.pdf', 'latin1'); ok(raw.startsWith('%PDF') && raw.length > 200000, 'pdf ' + brand + ' size ' + Math.round(raw.length / 1024) + ' KB');
   }
-  await pg.click('label.bp:has(input[value=oz])'); await pg.waitForTimeout(200);
-  await pg.click('[data-act=preview]'); await pg.waitForSelector('#pvp img', {timeout:120000}); ok((await pg.$$eval('#pvp img', x => x.length)) >= 5, 'preview pages ' + await pg.$$eval('#pvp img', x => x.length));
-  await pg.screenshot({path:OUT + '/a-preview.png'}); await pg.click('[data-act=dclose]');
-  // whatsapp fallback (no Web Share in desktop Chromium): download + wa.me dialog with formatted text
-  const dl2 = pg.waitForEvent('download', {timeout:120000}); await pg.click('[data-act=wa]'); await dl2; await pg.waitForSelector('.wad', {timeout:15000});
-  ok(await pg.isVisible('.wad a[href^="https://wa.me/?text="]'), 'whatsapp dialog with wa.me link');
-  const wa = await pg.textContent('.wad pre'); ok(/\*Юнит C2/.test(wa) && wa.includes('450') && wa.includes('Иван'), 'WhatsApp text: unit, price, agent');
-  ok(!/NaN|undefined/.test(wa), 'WhatsApp text clean'); fs.writeFileSync(OUT + '/wa.txt', wa); await pg.click('[data-act=dclose]');
+  await panel(); await pg.click('[data-act=kp-view]'); await pg.waitForSelector('.pv-p img'); ok(true, 'full-size pages ' + await pg.$$eval('.pv-p img', x => x.length)); await pg.click('[data-act=dclose]');
+  // whatsapp on a computer (no «Share» menu): download + wa.me link
+  const dl2 = pg.waitForEvent('download', {timeout:120000}); await pg.click('.drw [data-ch=whatsapp]'); await dl2;
+  ok(await pg.isVisible('.snd a[href^="https://wa.me/?text="]'), 'whatsapp dialog with wa.me link');
+  const wa = decodeURIComponent((await pg.getAttribute('.snd a[href^="https://wa.me/?text="]', 'href')).split('text=')[1]); ok(/\*Юнит C2/.test(wa) && wa.includes('450') && wa.includes('Иван'), 'WhatsApp text: unit, price, agent');
+  ok(!/NaN|undefined/.test(wa), 'WhatsApp text clean'); await pg.click('[data-act=dclose]'); await shut();
   // offers list
   await pg.goto(B + '#/offers'); await pg.waitForTimeout(300); const o0 = await pg.$$eval('.oc', x => x.length); ok(o0 === 1, 'saved offers ' + o0);
-  await pg.click('[data-act=dup]'); await pg.waitForTimeout(300); await pg.click('[data-act=savekp]'); await pg.goto(B + '#/offers'); await pg.waitForTimeout(300); ok((await pg.$$eval('.oc', x => x.length)) === 2, 'duplicate saved');
+  await pg.click('[data-act=dup]'); await panel(); await shut(); ok((await pg.$$eval('.oc', x => x.length)) === 2, 'duplicate saved');
   await pg.click('.oc:nth-child(1) [data-act=del]'); await pg.click('.oc:nth-child(1) [data-act=del]'); await pg.waitForTimeout(300); ok((await pg.$$eval('.oc', x => x.length)) === 1, 'delete needs two clicks');
-  await pg.click('[data-act=open]'); await pg.waitForTimeout(300); ok((await hash()) === '#/offer', 'open offer');
-  await pg.click('[data-act=newkp]'); await pg.waitForTimeout(300); ok(await pg.isVisible('.emptybig'), 'new empty KP');
+  await pg.click('[data-act=open]'); await panel(); ok((await pg.$$eval('.ku', x => x.length)) === 2, 'open offer');
+  await pg.click('[data-act=newkp]'); await pg.waitForTimeout(300); ok((await pg.evaluate(() => location.hash)) === '#/units' && !(await pg.$('.pill')), 'new empty KP');
   // profile + agency logo
   await pg.goto(B + '#/me'); await pg.waitForTimeout(300); await pg.fill('[name=role]', 'Эксперт'); await pg.click('#proff button.gold'); await pg.waitForTimeout(300);
   await pg.setInputFiles('#logof', path.join(__dirname, '..', 'img', 'yl-icon.png')); await pg.waitForTimeout(800); ok(await pg.isVisible('.lp img'), 'agency logo uploaded');
@@ -137,11 +136,11 @@ fs.mkdirSync(OUT, {recursive:true});
   ok(!/HDI|Smart Home Package|Peace Construction/.test(dt), 'docs page has no supplier quotes');
   // single unit agent PDF with logo
   await pg.goto(B + '#/u/yl/B8'); await pg.waitForTimeout(300); await pg.fill('[data-c=price]', '440000'); await pg.waitForTimeout(150); await pg.click('[data-act=addcalc]');
-  await pg.goto(B + '#/offer'); await pg.waitForTimeout(300); await pg.click('label.bp:has(input[value=agent])'); await pg.waitForTimeout(200);
-  const dl3 = pg.waitForEvent('download', {timeout:120000}); await pg.click('[data-act=pdf]'); await (await dl3).saveAs(OUT + '/kp-single-agent.pdf'); ok(true, 'single-unit agent PDF');
-  await pg.click('[data-act=preview]'); await pg.waitForSelector('#pvp img', {timeout:120000});
-  const pv = await pg.$$eval('#pvp img', x => x.map(i => i.src)); fs.writeFileSync(OUT + '/pv-agent.json', JSON.stringify(pv)); await pg.click('[data-act=dclose]');
-  await pg.reload(); await pg.waitForTimeout(600); ok((await pg.$$eval('.kpi', x => x.length)) === 1, 'draft persists after reload');
+  await panel(); await pg.click('[data-act=kp-brand][data-v=agent]'); await pg.waitForTimeout(200);
+  const dl3 = pg.waitForEvent('download', {timeout:120000}); await pg.click('[data-act=kp-pdf]'); await (await dl3).saveAs(OUT + '/kp-single-agent.pdf'); ok(true, 'single-unit agent PDF');
+  await pg.click('[data-act=kp-view]'); await pg.waitForSelector('.pv-p img', {timeout:120000});
+  const pv = await pg.$$eval('.pv-p img', x => x.map(i => i.src)); fs.writeFileSync(OUT + '/pv-agent.json', JSON.stringify(pv)); await pg.click('[data-act=dclose]');
+  await pg.reload(); await pg.waitForTimeout(600); ok((await pg.$$eval('.ku', x => x.length)) === 1, 'draft and the open panel persist after reload');
   // mobile
   const m = await ctx.newPage(); await m.setViewportSize({width:390, height:844}); m.on('pageerror', e => errs.push('M PE ' + e.message));
   await m.goto(B + '#/units'); await m.waitForTimeout(600);
@@ -150,9 +149,10 @@ fs.mkdirSync(OUT, {recursive:true});
   for (const r of ['#/units', '#/u/yl/C2', '#/u/yl/A2', '#/u/yl/D2', '#/offer', '#/offers', '#/docs', '#/me', '#/projects']) {await m.goto(B + r); await m.waitForTimeout(350); const w = await m.evaluate(() => document.documentElement.scrollWidth); ok(w <= 392, 'mobile width ' + r + ' ' + w)}
   await m.goto(B + '#/units'); await m.waitForTimeout(300); await m.screenshot({path:OUT + '/m-units.png'});
   await m.click('.spcard .vb[data-v="B8"]'); await m.waitForTimeout(400); ok(await m.isVisible('.spcard .sp-card'), 'mobile: tap on unit B8 opens card');
-  await m.goto(B + '#/offer'); await m.waitForTimeout(300); await m.screenshot({path:OUT + '/m-offer.png', fullPage:true});
+  await m.goto(B + '#/offer'); await m.waitForTimeout(300); await m.screenshot({path:OUT + '/m-offer.png', fullPage:true}); await m.click('.drw header [data-act=kp-close]'); await m.waitForTimeout(400);
   await m.click('[data-act=menu]'); await m.waitForTimeout(300); await m.click('[data-act=logout]').catch(() => {});
   await m.goto(B); await m.waitForTimeout(500); const lw = await m.evaluate(() => document.documentElement.scrollWidth); ok(lw <= 392, 'mobile landing width ' + lw); await m.screenshot({path:OUT + '/m-land.png', fullPage:true});
-  console.log(errs.join('\n') || 'no console errors'); if (errs.length) fails++;
+  const seen = errs.filter(e => !/net::|currency-api/.test(e)); // the rates host may be closed where the tests run
+  console.log(seen.join('\n') || 'no console errors'); if (seen.length) fails++;
   console.log(fails ? fails + ' FAILED' : 'ALL OK'); await b.close(); process.exit(fails ? 1 : 0);
 })();

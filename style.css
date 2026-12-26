@@ -1,6 +1,7 @@
 /* YeniLand agent portal. Style A + C: the developer's brand red #A71D2B on white and warm sand, graphite ink;
    Playfair Display headings, Manrope text; agent cabinet with a sidebar; the interactive site plan is the centre of the portal. */
 :root{
+  --k-on:#A71D2B; /* offer panel: kp.css */
   --gold:#A71D2B; --goldd:#861522; --goldl:#F2C4C8; --gold2:#FBEDEE;
   --ink:#1E2230; --deep:#161922; --mut:#6E717A; --line:#ECE6DF; --iv:#F7F3EE; --paper:#F6F5F3; --card:#FFFFFF; --p2:#F1ECE6;
   --ok:#2E9A5A; --warn:#D49A1A; --sold:#B3262F; --bad:#B23B3B; --wa:#1FA855;
@@ -405,44 +406,9 @@ table.ut tr.st-s td{color:var(--mut)}
 .vtab .stb{margin:0}
 
 /* offer builder */
-.kp{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
-.kp-l,.kp-r{min-width:0}
-.sticky{position:sticky;top:20px}
-.brandpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.bp{border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:.15s;position:relative}
-.bp input{position:absolute;opacity:0;pointer-events:none}
-.bp.on{border-color:var(--gold);background:var(--iv)}
-.bp-ph{height:86px;border-radius:9px;display:grid;place-items:center;margin-bottom:6px;overflow:hidden}
-.bp-ph.ig{background:var(--ink)}
-.bp-ph.ig img{height:42px;width:auto}
-.bp-ph.ag{background:var(--p2);color:var(--ink);font:600 19px var(--serif);padding:8px;text-align:center}
-.bp-ph.ag img{max-height:64px;max-width:80%;width:auto}
-.bp b{font-size:14px;font-weight:500}
-.bp span{font-size:12.5px;color:var(--mut)}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-size:14px}
-.checks label{display:flex;gap:8px;align-items:center}
-.checks input{accent-color:var(--gold);width:16px;height:16px}
 .kplang{margin:16px 0 6px}
 .kplang>span{display:block;font-size:12.5px;color:var(--mut);margin-bottom:8px;font-weight:500}
-.kpi-h{display:flex;gap:14px;align-items:center}
-.kpi-h img{width:110px;height:76px;border-radius:10px;object-fit:cover;flex:none}
-.kpi-h h3{margin:2px 0}
-.kpi-h p{margin:0;font-size:13.5px;color:var(--mut)}
-.kpi-h>div:nth-child(2){flex:1;min-width:0}
-.kpi-a{display:flex;gap:8px;align-items:center}
-.kpi-b{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
-.kpi-b div{background:var(--paper);border:1px solid var(--p2);border-radius:10px;padding:8px 12px;min-width:110px}
-.kpi-b span{display:block;font-size:11.5px;color:var(--mut)}
-.kpi-b b{font-size:14.5px;font-weight:600}
-.kpsum{list-style:none;margin:0 0 10px;padding:0}
-.kpsum li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--p2);font-size:13.5px}
-.kpsum b{white-space:nowrap}
-.kptot{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 16px}
-.kptot span{color:var(--mut);font-size:13.5px}
-.kptot b{font:600 28px var(--serif)}
-.kptot.all b{color:var(--goldd)}
 .kpex{display:flex;justify-content:space-between;padding:8px 0;color:var(--goldd);font-weight:500}
-.kp-r .btn{margin-bottom:8px}
 
 /* my offers, docs, profile */
 .olist{display:grid;gap:12px}
@@ -620,8 +586,8 @@ table.adm-t tr.blk td{opacity:.5}
 
 /* ---------- responsive ---------- */
 @media (max-width:1100px){
-  .ucols,.kp{grid-template-columns:1fr}
-  .ucol-r,.sticky{position:static}
+  .ucols{grid-template-columns:1fr}
+  .ucol-r{position:static}
   .steps{grid-template-columns:1fr 1fr}
   .foot .wrap{grid-template-columns:1fr 1fr}
   .splan{grid-template-columns:1fr}
@@ -674,7 +640,7 @@ table.adm-t tr.blk td{opacity:.5}
   .auth{grid-template-columns:1fr;min-height:0}
   .auth-ph{display:none}
   .auth-f{padding:30px 20px 22px}
-  .two,.cgrid,.checks,.brandpick,.feat{grid-template-columns:1fr}
+  .two,.cgrid,.feat{grid-template-columns:1fr}
   .vh{flex-direction:column;align-items:flex-start}
   .vh h1{font-size:32px}
   .seg{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
@@ -693,8 +659,6 @@ table.adm-t tr.blk td{opacity:.5}
   .plans.sm{grid-template-columns:repeat(3,1fr)}
   .oc{flex-wrap:wrap}
   .oc-a{width:100%;justify-content:flex-end}
-  .kpi-h{flex-wrap:wrap}
-  .kpi-a{width:100%}
   .logo-up{flex-direction:column;align-items:flex-start}
   .dlg{max-height:calc(100vh - 24px);overflow:auto}
   .dlg.spzd{overflow:hidden;width:100vw;max-width:100vw;height:100dvh;border-radius:0;margin:0}
