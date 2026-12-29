@@ -6,6 +6,7 @@ const {chromium} = require('playwright'); const fs = require('fs'), path = requi
 const B = process.env.BASE || 'http://localhost:8765/', API = process.env.API || 'http://localhost:8790/', OUT = process.env.OUT || '/tmp/shots', LANG = process.env.LANG_UI || 'en';
 const L = /^[a-z]{2}$/.test(LANG) ? LANG : 'en';
 const GS = fs.readFileSync(path.join(__dirname, '..', 'backend', 'Code.gs'), 'utf8'), ADMIN = /function adminPass_/.test(GS) ? 'mock-admin-pass' : GS.match(/ADMIN_PASSWORD = '([^']*)'/)[1];
+const LOGIN = GS.match(/ADMIN_LOGIN = '([^']*)'/)[1];
 const data = fs.readFileSync(path.join(__dirname, '..', 'data.js'), 'utf8').replace(/api: *'[^']*'/, "api: '" + API + "'");
 fs.mkdirSync(OUT, {recursive:true});
 const part = k => !process.env.PART || process.env.PART.split(',').includes(k);
@@ -76,7 +77,7 @@ let dump = () => {};
   }
   if (part('admin')) {
   // admin
-  await go('#/admin'); await p.fill('[name=key]', 'bad'); await p.click('#admf button.gold'); await p.waitForTimeout(700); await grab();
+  await go('#/admin'); await p.fill('[name=login]', LOGIN); await p.fill('[name=key]', 'bad'); await p.click('#admf button.gold'); await p.waitForTimeout(700); await grab();
   await p.fill('[name=key]', ADMIN); await p.click('#admf button.gold'); await p.waitForTimeout(900); await grab();
   for (const k of ['offers', 'sends', 'stats', 'units', 'agents']) {await tap(`[data-act=atab][data-k=${k}]`, 250);
     if (k === 'units') {for (const v of ['a', 'r', 's', 'all']) {await p.selectOption('[data-adm=st]', v).catch(() => {}); await p.waitForTimeout(100); await grab()}
