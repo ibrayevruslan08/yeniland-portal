@@ -2,12 +2,13 @@
  * YeniLand (Yeni Group × Nexa) agent portal · server (Google Apps Script bound to a Google Sheet).
  * Setup: backend/SETUP.md. Sheets "Agents", "Offers", "Units", "Sends" are created automatically.
  *
- * 1) Change ADMIN_PASSWORD below before deploying.
+ * 1) Change ADMIN_PASSWORD and ADMIN_LOGIN below before deploying.
  * 2) Passwords of agents never reach the server in plain text: the browser sends a SHA-256 hash.
  * 3) Offers contain no client personal data — only units, prices and the payment plan.
  * 4) Unit statuses and prices set in the admin panel are kept in the sheet "Units" and reach every agent.
  */
 const ADMIN_PASSWORD = 'СМЕНИТЕ-ПАРОЛЬ';
+const ADMIN_LOGIN = 'СМЕНИТЕ-ЛОГИН'; // asked together with the password; the real one, like the password, lives only in the deployed script
 /* Sign in with Google: paste the OAuth Client ID (ends with .apps.googleusercontent.com) between the quotes, see backend/SETUP.md. Empty = no Google button on the site. The ID is public, not a password. */
 const GOOGLE_CLIENT_ID = '136690146411-sc5kgpopglsppo8rm7trc8lrqbmbnsv7.apps.googleusercontent.com';
 
@@ -56,7 +57,7 @@ function prices_() {
   const m = {}; rows_(sheet_('Units', UNIT_COLS), UNIT_COLS).forEach(u => { const p = Number(u.price) || 0; if (u.key && p > 0) m[String(u.key)] = p; }); return m;
 }
 const KEY_RE = /^[a-z0-9]{2,4}:[\w\- ]+$/i;
-const isAdmin_ = b => String(b.admin || '') === ADMIN_PASSWORD;
+const isAdmin_ = b => String(b.admin || '') === ADMIN_PASSWORD && String(b.adminLogin || '').trim().toLowerCase() === ADMIN_LOGIN.toLowerCase();
 
 /* ---------- Sign in with Google ----------
    The browser sends the ID token it got from Google. google_ checks it the way Google asks: RS256 signature against Google's public keys, then aud, iss and exp.
